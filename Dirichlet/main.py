@@ -49,7 +49,7 @@ def solve(n, m):
     F_hat = P_inv @ F_new @ Q_inv.T
 
     # No need to check if its 0 or not : with Dirichlet conditions,
-    # there is no non zero eigen values
+    # No 0 eigen value
     U_hat_list = [
         F_hat[i, j] / (eigen_values_P[i] + eigen_values_Q[j])
         for i in range(F_hat.shape[0])

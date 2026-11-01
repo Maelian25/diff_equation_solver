@@ -93,9 +93,10 @@ Le script :
 
 | Fichier | Contenu |
 |---|---|
-| `log_e_fn_delta_x.pdf` | `log(erreur max)` en fonction de `log(Δx)` |
-| `min_eigen_value_graph.pdf` | Évolution de la plus petite valeur propre de `Ax_tilde` et `Ay_tilde` |
-| `linear_regression_plot.pdf` | Erreur mesurée et droite de régression (ordre de la méthode) |
+| `{pb_name}_log_e_fn_delta_x.pdf` | `log(erreur max)` en fonction de `log(Δx)` |
+| `{pb_name}_min_eigen_value_graph.pdf` | Évolution de la plus petite valeur propre de `Ax_tilde` et `Ay_tilde` |
+| `{pb_name}_linear_regression_plot.pdf` | Erreur mesurée et droite de régression (ordre de la méthode) |
+| `{pb_name}_solution_plot.pdf` | Solution exacte et solution produite par le solveur en 3D - Erreur absolue dans l'espace  |
 
 Exemple de sortie console :
 
