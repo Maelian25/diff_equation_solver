@@ -1,6 +1,6 @@
 # Virutal Env
 env_projet_M1/
-venv/
+.venv/
 env/
 
 # Python cache
@@ -9,3 +9,5 @@ __pycache__/
 
 # Mac system
 .DS_Store
+
+.python-version
