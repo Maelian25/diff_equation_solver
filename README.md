@@ -37,7 +37,7 @@ Error is measured in the discrete infinity norm: $E = \max_{i,j} |U_{ij} - V_{ij
 
 ## Installation
 
-Requires Python 3.10+ and [`uv`](https://docs.astral.sh/uv/) (or `pip` with `numpy` and `matplotlib`).
+Requires Python 3.12+ and [`uv`](https://docs.astral.sh/uv/) (or `pip` with `numpy` and `matplotlib`).
 
 ```bash
 git clone https://github.com/Maelian25/diff_equation_solver.git
