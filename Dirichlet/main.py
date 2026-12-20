@@ -1,3 +1,10 @@
+"""
+Author: Maëlian Vuillemenot
+Description: Q1 finite element solver using successive diagonalization for the Dirichlet
+             problem (-Delta u = f on [0, 2*pi]^2, u prescribed on boundary) with convergence plots.
+Usage: uv run python Dirichlet/main.py [-pb NAME] [-s]
+"""
+
 import argparse
 
 import numpy as np
@@ -9,16 +16,16 @@ import os
 import matplotlib.pyplot as plt
 
 from utils import M_tilde, diag_M, matrix_invert, V, F, edge_conditions
-from matrix_filler_bis import fill_Ax, fill_Ay, fill_Bx, fill_By
+from matrix_filler import fill_Ax, fill_Ay, fill_Bx, fill_By
 from matrix_creation import a_hat, b_hat
 from mesh_generation import mesh_generation
 
 
-def solve(n, m):
-    # Solve for mesh (nxm)
+def solve(n, m, F_func=F, edge_conditions_func=edge_conditions):
+    # Solve on an (n x m) mesh
     X, Y = mesh_generation(n, m, plot=False)
 
-    edge_con = edge_conditions(X, Y)
+    edge_con = edge_conditions_func(X, Y)
 
     Ax = fill_Ax(X, a_hat)
     Ay = fill_Ay(Y, a_hat)
@@ -26,7 +33,7 @@ def solve(n, m):
     Bx = fill_Bx(X, b_hat)
     By = fill_By(Y, b_hat)
 
-    # Only considering interior of domain
+    # Restrict operators to interior nodes
     Ax_tilde = M_tilde(A=Ax[1:-1, 1:-1], B=Bx[1:-1, 1:-1])
     Ay_tilde = M_tilde(A=Ay[1:-1, 1:-1], B=By[1:-1, 1:-1])
 
@@ -36,10 +43,8 @@ def solve(n, m):
     P_inv = matrix_invert(P)
     Q_inv = matrix_invert(Q)
 
-    # Change F so that it takes border into account
-    # Before canceling border values for Ax_tilde and Ay_tilde
-    # Galerkin's second member, with the edge placed on the right
-    F_new = Bx @ F(X, Y) @ By.T - (Ax @ edge_con @ By.T + Bx @ edge_con @ Ay.T)
+    # Lift known Dirichlet boundary values into the right-hand side
+    F_new = Bx @ F_func(X, Y) @ By.T - (Ax @ edge_con @ By.T + Bx @ edge_con @ Ay.T)
     F_new = (
         matrix_invert(Bx[1:-1, 1:-1])
         @ F_new[1:-1, 1:-1]
@@ -48,20 +53,19 @@ def solve(n, m):
 
     F_hat = P_inv @ F_new @ Q_inv.T
 
-    # No need to check if its 0 or not : with Dirichlet conditions,
-    # No 0 eigen value
+    # With Dirichlet boundary conditions, there is no zero eigenvalue
     U_hat_list = [
         F_hat[i, j] / (eigen_values_P[i] + eigen_values_Q[j])
         for i in range(F_hat.shape[0])
         for j in range(F_hat.shape[1])
-    ]  # This produce a list that needs to be reshaped
+    ]  # Reshaped into a matrix matching F_hat
 
     U_hat = np.array(U_hat_list).reshape(F_hat.shape)
 
     U = edge_con.copy()
     U[1:-1, 1:-1] = P @ U_hat @ Q.T
 
-    # Compute residual
+    # Discrete residual on interior nodes
     R = Ax_tilde @ U[1:-1, 1:-1] + U[1:-1, 1:-1] @ Ay_tilde.T - F_new
 
     return {
@@ -83,7 +87,7 @@ def plot_solution(n, m, problem_name, save=True):
 
     fig = plt.figure(figsize=(16, 5))
 
-    # Numerical solution in 3D
+    # 3D numerical solution
     ax1 = fig.add_subplot(1, 3, 1, projection="3d")
     surf = ax1.plot_surface(XX, YY, s["Solution"], cmap="viridis")
     ax1.set_title(f"Numerical Solution (n={n}, m={m})")
@@ -91,7 +95,7 @@ def plot_solution(n, m, problem_name, save=True):
     ax1.set_ylabel("y")
     fig.colorbar(surf, ax=ax1, shrink=0.6, pad=0.1)
 
-    # Exact solution in 3D
+    # 3D exact solution
     ax2 = fig.add_subplot(1, 3, 2, projection="3d")
     surf2 = ax2.plot_surface(XX, YY, V(s["X"], s["Y"]), cmap="viridis")
     ax2.set_title("Exact Solution")
@@ -105,7 +109,7 @@ def plot_solution(n, m, problem_name, save=True):
         XX, YY, np.abs(s["Solution"] - V(s["X"], s["Y"])), levels=30, cmap="magma"
     )
     ax3.set_title(
-        f"|U - V|  (max = {np.abs(s["Solution"] - V(s["X"], s["Y"])).max():.2e})"
+        f"|U - V|  (max = {np.abs(s['Solution'] - V(s['X'], s['Y'])).max():.2e})"
     )
     ax3.set_xlabel("x")
     ax3.set_ylabel("y")
@@ -117,32 +121,31 @@ def plot_solution(n, m, problem_name, save=True):
         plt.savefig(f"../results/{problem_name}_solution_plot.pdf", format="pdf")
     plt.show()
 
-    # print residual to check on the case of question 4.8
+    # Print residual statistics
     print("max |R| :", np.max(np.abs(s["residual"])))
     print("mean R  :", np.mean(s["residual"]))
 
 
 if __name__ == "__main__":
-    # we used now a square mesh, so n=m
-    # still handles cases where n != m
+    # Square mesh (n = m) by default; the solver also supports n != m
 
-    # Handles argument so that code don't change between calls
+    # Command-line arguments
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "-s",
         "--save",
         action="store_true",
-        help="Whether we save or not",
+        help="Save generated figures to ../results/",
     )
     parser.add_argument(
         "-pb",
         "--problem_name",
         type=str,
-        help="Name of the question/problem name",
+        help="Filename prefix for saved figures",
     )
     args = parser.parse_args()
 
-    # Make sure the folder exists
+    # Create results directory if missing
     if not os.path.exists("../results"):
         os.makedirs("../results")
 
@@ -160,7 +163,7 @@ if __name__ == "__main__":
 
     start = time.time()
 
-    for n, m in zip(range(n_min, n_max, 2), range(m_min, m_max, 2)):
+    for n, m in zip(range(n_min, n_max + 1, 2), range(m_min, m_max + 1, 2)):
         print(f"Solving for n={n} and m={m}...")
         s = solve(n, m)
 
@@ -186,20 +189,9 @@ if __name__ == "__main__":
     slope, x_origin = np.polyfit(delta_x_evo, log_e_evo, 1)
     print(f"Convergence order : {slope:.2f}")
 
-    # Log E fn of Log delta x
-    plt.figure(figsize=(8, 6))
-    plt.plot(delta_x_evo, log_e_evo, "bo-")
-    plt.xlabel("log(delta x)")
-    plt.ylabel("log(Max error)")
-    plt.title("Log E fn of log Delta X")
-    plt.grid(True, which="both", ls="--")
-    if args.save:
-        plt.savefig(f"../results/{problem_name}_log_e_fn_delta_x.pdf", format="pdf")
-    plt.show()
+    x_axis = list(range(n_min, n_max + 1, 2))
 
-    x_axis = list(range(n_min, n_max, 2))
-
-    # Min eigen value fn of delta x
+    # Smallest eigenvalue magnitude vs n
     plt.figure(figsize=(8, 6))
     plt.plot(x_axis, min_eigen_value_P, "ro-", label="Min Eigenvalue P (Ax_tilde)")
     plt.plot(x_axis, min_eigen_value_Q, "go-", label="Min Eigenvalue Q (Ay_tilde)")
@@ -216,7 +208,7 @@ if __name__ == "__main__":
 
     y_regression = slope * np.array(delta_x_evo) + x_origin
 
-    # Linear approx of measured error
+    # Linear regression on measured error
     plt.figure(figsize=(8, 6))
     plt.plot(delta_x_evo, log_e_evo, "bo-", label="Measured error")
     plt.plot(delta_x_evo, y_regression, "r--", label="Linear approximation")
@@ -231,10 +223,10 @@ if __name__ == "__main__":
         )
     plt.show()
 
-    print(f"Time to compute {n_max-n_min} iterations : {end-start:.2f} s")
+    print(f"Time to compute {len(x_axis)} iterations : {end-start:.2f} s")
 
     k_plot = 80
 
-    print(f"Now ploting solution for n = {k_plot} and m ={k_plot}...")
+    print(f"Now plotting solution for n = {k_plot} and m = {k_plot}...")
 
     plot_solution(k_plot, k_plot, problem_name, args.save)

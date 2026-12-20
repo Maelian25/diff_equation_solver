@@ -1,81 +1,73 @@
+"""
+Author: Maëlian Vuillemenot
+Description: Block 2x2 assembly of the global 1D matrices Ax, Bx, Ay, and By.
+Usage: Imported by Neumann/main.py and scripts in examples/.
+"""
+
 import numpy as np
 
 
-# a_hat is the matrix when integrathing d(phi)
+# Assemble stiffness matrix along x (integral of d(phi)/dx)
 def fill_Ax(X, a_hat):
 
-    n = len(X) - 1
-    # Initiating matrix of size n+1 with zeros
-    Ax = np.zeros((n + 1, n + 1))
+    n = len(X)
+    # Initialize global matrix of size (n+1) x (n+1)
+    Ax = np.zeros((n, n))
 
-    for k in range(n):
-        # Loop through every rectangle
-        i0, i1 = k, k + 1
-        # Compute the constant C_xk
-        hk = X[i1] - X[i0]
+    for k in range(n - 1):
+        hk = X[k + 1] - X[k]
+        # Scaling constant C_xk = 1 / h_k
         C_xk: float = 1.0 / hk
-
-        indexes = [i0, i1]
-        # Loop through alpha and beta
-        for alpha in [0, 1]:
-            for beta in [0, 1]:
-                Ax[indexes[alpha], indexes[beta]] += C_xk * a_hat[alpha, beta]
+        # Add elementary 2x2 block along the diagonal
+        Ax[k : k + 2, k : k + 2] += C_xk * a_hat
 
     return Ax
 
 
-# b_hat is the matrix when integrating phi
+# Assemble mass matrix along x (integral of phi)
 def fill_Bx(X, b_hat):
 
-    n = len(X) - 1
-    Bx = np.zeros((n + 1, n + 1))
+    n = len(X)
+    # Initialize global matrix of size (n+1) x (n+1)
+    Bx = np.zeros((n, n))
 
-    for k in range(n):
-
-        i0, i1 = k, k + 1
-        hk = X[i1] - X[i0]  # hk here is C_xk^-1
-
-        indexes = [i0, i1]
-        for alpha in [0, 1]:
-            for beta in [0, 1]:
-                Bx[indexes[alpha], indexes[beta]] += hk * b_hat[alpha, beta]
+    for k in range(n - 1):
+        # Loop over each mesh interval
+        hk = X[k + 1] - X[k]
+        # Scaling constant C_xk^{-1} = h_k
+        C_xk: float = hk
+        # Add elementary 2x2 block
+        Bx[k : k + 2, k : k + 2] += C_xk * b_hat
 
     return Bx
 
 
-# a_hat is the matrix when integrathing d(phi)
+# Assemble stiffness matrix along y (integral of d(phi)/dy)
 def fill_Ay(Y, a_hat):
 
-    m = len(Y) - 1
-    Ay = np.zeros((m + 1, m + 1))
+    m = len(Y)
+    Ay = np.zeros((m, m))
 
-    for k in range(m):
-        j0, j1 = k, k + 1
-        hk = Y[j1] - Y[j0]
+    for k in range(m - 1):
+        hk = Y[k + 1] - Y[k]
         C_yk: float = 1.0 / hk
-
-        indexes = [j0, j1]
-        for alpha in [0, 1]:
-            for beta in [0, 1]:
-                Ay[indexes[alpha], indexes[beta]] += C_yk * a_hat[alpha, beta]
+        Ay[k : k + 2, k : k + 2] += C_yk * a_hat
 
     return Ay
 
 
-# b_hat is the matrix when integrating phi
+# Assemble mass matrix along y (integral of phi)
 def fill_By(Y, b_hat):
 
-    m = len(Y) - 1
-    By = np.zeros((m + 1, m + 1))
+    m = len(Y)
+    By = np.zeros((m, m))
 
-    for k in range(m):
+    for k in range(m - 1):
 
-        j0, j1 = k, k + 1
-        hk = Y[j1] - Y[j0]
+        hk = Y[k + 1] - Y[k]
 
-        indexes = [j0, j1]
-        for alpha in [0, 1]:
-            for beta in [0, 1]:
-                By[indexes[alpha], indexes[beta]] += hk * b_hat[alpha, beta]
+        C_yk: float = hk
+
+        By[k : k + 2, k : k + 2] += C_yk * b_hat
 
     return By

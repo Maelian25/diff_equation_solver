@@ -1,4 +1,4 @@
-# Virutal Env
+# Virtual environments
 env_projet_M1/
 .venv/
 env/
@@ -7,9 +7,12 @@ env/
 __pycache__/
 *.py[cod]
 
-# Mac system
+# Generated plots
+results/
+
+# macOS
 .DS_Store
 
-.python-version
-
+# Local environment and notes
 graphify-out/
+Sujet/

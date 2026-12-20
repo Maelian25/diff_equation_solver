@@ -1,56 +1,54 @@
+"""
+Author: Maëlian Vuillemenot
+Description: Utilities for the Neumann solver: matrix inversion, A_tilde computation,
+             eigendecomposition, exact solution, and right-hand side (cos(x)*cos(y)).
+Usage: Imported by Neumann/main.py and scripts in examples/.
+"""
+
 import numpy as np
 import math
 
 
 def matrix_invert(M):
-    # We take a matrix as input given (here its Bx, By)
+    # Invert matrix M (used for Bx, By, P, or Q)
     return np.linalg.inv(M)
 
 
 def M_tilde(B, A):
-    # We compute for either x or y
+    # Compute B^{-1} A along x or y
     b_inv = matrix_invert(B)
     return b_inv @ A
 
 
 def diag_M(A, sort=False):
-    # Matrix diagonalisation
-    # No real need to sort the eigen_values increasingly
+    # Eigendecomposition of A (unsorted by default)
     eigen_values, eigen_vectors = np.linalg.eig(A)
 
-    # eigen values/vectors might not be real bc of approximation
-    # (ususally this methods adds a residual complex number)
+    # Keep the real part to discard small imaginary rounding artifacts
     eigen_values = np.real(eigen_values)
     eigen_vectors = np.real(eigen_vectors)
 
-    # we can also sort the eigen values (and eigen vectors)
+    # Optional sorting of eigenvalues and corresponding eigenvectors
     if sort:
-        # get the new indexes that would sort the vector
         new_indexes = np.argsort(eigen_values)
-
-        # We now sort both eigen_values and eigen
         eigen_values = eigen_values[new_indexes]
-        # Change all columns according to the new indexes
         eigen_vectors = eigen_vectors[:, new_indexes]
-
-    # print(f"The shape of eigen values is : {eigen_values.shape}")
-    # print(f"The shape of eigen vectors is : {eigen_vectors.shape}")
 
     return eigen_values, eigen_vectors
 
 
 def exact_solution(x, y):
-    # compute f(x,y) = cos(x)*cos(y)
+    # Exact solution v(x, y) = cos(x) * cos(y)
     return math.cos(x) * math.cos(y)
 
 
 def second_member(x, y):
-    # compute second member f(x,y) = 2 * cos(x)*cos(y)
+    # Right-hand side f(x, y) = 2 * cos(x) * cos(y)
     return 2 * math.cos(x) * math.cos(y)
 
 
 def V(X, Y):
-    # X and Y are vectors
+    # Evaluate exact solution on grid (X, Y)
     V = np.zeros((len(X), len(Y)))
     for i in range(len(X)):
         for j in range(len(Y)):
@@ -60,7 +58,7 @@ def V(X, Y):
 
 
 def F(X, Y):
-    # X and Y are vectors
+    # Evaluate right-hand side on grid (X, Y)
     F = np.zeros((len(X), len(Y)))
     for i in range(len(X)):
         for j in range(len(Y)):

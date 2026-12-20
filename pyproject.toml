@@ -1,12 +1,12 @@
 [project]
 name = "diff-equation-solver"
 version = "0.1.0"
-description = "Add your description here"
+description = "2D Poisson and Helmholtz solver using Q1 finite elements, finite differences, and successive diagonalization."
 readme = "README.md"
 authors = [
     { name = "Maëlian Vuillemenot" }
 ]
-requires-python = ">=3.14"
+requires-python = ">=3.10"
 dependencies = [
     "contourpy==1.3.3",
     "cycler==0.12.1",
@@ -21,9 +21,9 @@ dependencies = [
     "six==1.17.0",
 ]
 
-[project.scripts]
-diff-equation-solver = "diff_equation_solver:main"
-
-[build-system]
-requires = ["uv_build>=0.13.15,<0.14.0"]
-build-backend = "uv_build"
+[tool.pyright]
+executionEnvironments = [
+    { root = "Neumann", extraPaths = ["Neumann"] },
+    { root = "Dirichlet", extraPaths = ["Dirichlet"] },
+    { root = "examples", extraPaths = ["."] },
+]

@@ -1,3 +1,9 @@
+"""
+Author: Maëlian Vuillemenot
+Description: Elementary 1D stiffness and mass matrices on the reference interval [0, 1].
+Usage: Imported by Neumann/main.py and scripts in examples/.
+"""
+
 import numpy as np
 
 a_hat = np.array([[1, -1], [-1, 1]])
